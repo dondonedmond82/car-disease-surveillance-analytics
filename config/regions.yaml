@@ -1,0 +1,57 @@
+# Health regions and districts used by the simulation and the dashboard.
+# Populations and coordinates are APPROXIMATE and only used for the simulated data.
+# Districts follow the prefectures, grouped into the 7 health regions (RS1-RS7).
+
+settings:
+  first_week: "2020-03-02"     # Monday of the first simulated epidemiological week
+  initial_weeks: 30            # weeks created by `simulate_history()`
+  timely_days: 3               # a report is on time if received within 3 days after the week ends
+  seed: 2020
+
+diseases:
+  - code: COVID19
+    label: COVID-19
+    aliases: [covid19, covid, covid2019, sarscov2]
+  - code: EBOLA
+    label: Ebola virus disease
+    aliases: [ebola, mve, evd, maladieavirusebola]
+
+regions:
+  - code: RS1
+    name: Health Region 1
+    districts:
+      - {name: Ombella-M'Poko, population: 500000, lat: 4.65, lon: 18.20}
+      - {name: Lobaye, population: 300000, lat: 3.87, lon: 17.99}
+  - code: RS2
+    name: Health Region 2
+    districts:
+      - {name: Mambere-Kadei, population: 470000, lat: 4.26, lon: 15.79}
+      - {name: Nana-Mambere, population: 300000, lat: 5.93, lon: 15.60}
+      - {name: Sangha-Mbaere, population: 140000, lat: 3.53, lon: 16.06}
+  - code: RS3
+    name: Health Region 3
+    districts:
+      - {name: Ouham-Pende, population: 560000, lat: 6.32, lon: 16.38}
+      - {name: Ouham, population: 470000, lat: 6.49, lon: 17.45}
+  - code: RS4
+    name: Health Region 4
+    districts:
+      - {name: Kemo, population: 150000, lat: 5.72, lon: 19.07}
+      - {name: Nana-Grebizi, population: 150000, lat: 6.99, lon: 19.18}
+      - {name: Ouaka, population: 350000, lat: 5.76, lon: 20.67}
+  - code: RS5
+    name: Health Region 5
+    districts:
+      - {name: Bamingui-Bangoran, population: 55000, lat: 8.41, lon: 20.65}
+      - {name: Haute-Kotto, population: 115000, lat: 6.54, lon: 21.99}
+      - {name: Vakaga, population: 60000, lat: 10.28, lon: 22.79}
+  - code: RS6
+    name: Health Region 6
+    districts:
+      - {name: Basse-Kotto, population: 320000, lat: 4.32, lon: 21.18}
+      - {name: Mbomou, population: 210000, lat: 4.74, lon: 22.82}
+      - {name: Haut-Mbomou, population: 75000, lat: 5.40, lon: 26.49}
+  - code: RS7
+    name: Health Region 7
+    districts:
+      - {name: Bangui, population: 889000, lat: 4.36, lon: 18.56}

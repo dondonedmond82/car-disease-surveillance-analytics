@@ -1,0 +1,65 @@
+# Alert rules and SMS settings.
+# An alert is raised for a district and epidemiological week when `metric > threshold`
+# and the minimum counts are met. Each alert is raised only once.
+
+sms:
+  mode: simulate          # simulate (log only) | twilio. Can be overridden with SMS_MODE.
+  sender: SURV-RCA
+  # Only alerts for the latest week are sent by SMS; older ones are logged as history.
+
+recipients:
+  # Phone numbers are read from environment variables, never stored in this file.
+  - role: National surveillance focal point
+    scope: national
+    phone_env: SMS_PHONE_NATIONAL
+  - role: Regional focal point
+    scope: region         # one per region: SMS_PHONE_RS1, SMS_PHONE_RS2, ...
+    phone_env: SMS_PHONE_{region}
+
+rules:
+  - id: covid_incidence
+    disease: COVID19
+    label: Weekly incidence above epidemic threshold
+    metric: incidence_100k
+    threshold: 5
+    min_cases: 5
+    severity: high
+  - id: covid_growth
+    disease: COVID19
+    label: Cases up more than 50% on the previous week
+    metric: growth
+    threshold: 0.5
+    min_cases: 10
+    severity: medium
+  - id: covid_positivity
+    disease: COVID19
+    label: Test positivity above 10%
+    metric: positivity
+    threshold: 0.10
+    min_tests: 30
+    severity: medium
+  - id: covid_cfr
+    disease: COVID19
+    label: Case fatality rate above 5%
+    metric: cfr
+    threshold: 0.05
+    min_cum_cases: 20
+    severity: high
+  - id: ebola_confirmed
+    disease: EBOLA
+    label: Confirmed Ebola case
+    metric: cases
+    threshold: 0
+    severity: critical
+  - id: ebola_suspected
+    disease: EBOLA
+    label: Five or more suspected Ebola cases in a week
+    metric: suspected
+    threshold: 4
+    severity: high
+  - id: missing_report
+    disease: ANY
+    label: Weekly report not received
+    metric: missing
+    threshold: 0
+    severity: low

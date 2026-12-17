@@ -1,0 +1,9 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Renviron
+data/raw/*.csv
+data/exports/*.csv
+data/*.sqlite
+reports/*.html
+rsconnect/

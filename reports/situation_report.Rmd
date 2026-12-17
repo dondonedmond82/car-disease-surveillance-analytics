@@ -1,0 +1,172 @@
+---
+title: "Weekly epidemiological situation report"
+output:
+  html_document:
+    self_contained: true
+    toc: false
+    theme: null
+    css: null
+    mathjax: null
+params:
+  data_dir: "../data"
+  config_dir: "../config"
+  code_dir: "../R"
+  disease: "COVID19"
+  week: ""
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.width = 9,
+                      fig.height = 4, dpi = 110)
+for (f in list.files(params$code_dir, full.names = TRUE, pattern = "\\.R$")) source(f)
+library(ggplot2)
+cfg <- load_config(params$config_dir)
+d <- load_dashboard_data(params$data_dir)
+dis <- params$disease
+lab <- disease_label(cfg, dis)
+nat <- d$kpi_national_week[d$kpi_national_week$disease == dis, ]
+week <- if (nzchar(params$week)) params$week else max(nat$epi_week_label)
+ws <- epi_week_start(substr(week, 1, 4), substr(week, 7, 8))
+now <- nat[nat$week_start == ws, ]
+prev <- nat[nat$week_start == ws - 7, ]
+dk <- d$kpi_district_week[d$kpi_district_week$disease == dis & d$kpi_district_week$week_start == ws, ]
+rk <- d$kpi_region_week[d$kpi_region_week$disease == dis & d$kpi_region_week$week_start == ws, ]
+al <- d$alerts[d$alerts$week_start == ws & (d$alerts$disease == dis | d$alerts$rule == "missing_report"), ]
+pct <- function(x, k = 1) ifelse(is.na(x), "n/a", sprintf(paste0("%.", k, "f%%"), 100 * x))
+num <- function(x) format(round(x), big.mark = ",")
+change <- if (nrow(prev) && prev$cases > 0) sprintf("%+.0f%%", 100 * (now$cases - prev$cases) / prev$cases) else "n/a"
+navy <- "#1f3a5f"
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(),
+                                                plot.title = element_text(face = "bold", colour = navy)))
+```
+
+<style>
+body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 960px; margin: 2em auto; color: #1f2933; line-height: 1.45; padding: 0 1em; }
+h1.title { color: #1f3a5f; font-size: 1.8em; margin-bottom: 0.1em; }
+h2 { color: #1f3a5f; border-bottom: 2px solid #eef2f7; padding-bottom: 4px; margin-top: 1.6em; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9em; margin: 0.5em 0 1em; }
+th { background: #1f3a5f; color: white; text-align: left; padding: 6px 8px; }
+td { padding: 5px 8px; border-bottom: 1px solid #e3e8ef; }
+tr:nth-child(even) td { background: #f6f8fb; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 1em 0; }
+.kpi { background: #eef2f7; border-radius: 8px; padding: 12px; text-align: center; }
+.kpi b { display: block; font-size: 1.7em; color: #1f3a5f; }
+.kpi span { font-size: 0.8em; color: #616e7c; }
+.warn { background: #fdecea; border: 1px solid #d9534f; color: #8a1c1c; padding: 8px 12px; border-radius: 6px; font-size: 0.9em; }
+.small { font-size: 0.85em; color: #616e7c; }
+</style>
+
+**`r lab` · Central African Republic · Epidemiological week `r week` (`r format(ws, "%d %B")` to `r format(ws + 6, "%d %B %Y")`)**
+
+<div class="warn"><b>Simulated data.</b> This report was produced from simulated data for demonstration. The figures are not real surveillance data.</div>
+
+<div class="kpis">
+<div class="kpi"><b>`r num(now$cases)`</b><span>confirmed cases this week (`r change` vs previous week)</span></div>
+<div class="kpi"><b>`r num(now$deaths)`</b><span>deaths this week; `r num(now$cum_deaths)` in total</span></div>
+<div class="kpi"><b>`r num(now$cum_cases)`</b><span>cumulative confirmed cases; case fatality `r pct(now$cfr)`</span></div>
+<div class="kpi"><b>`r pct(now$completeness, 0)`</b><span>reports received; `r pct(now$timeliness, 0)` on time</span></div>
+</div>
+
+## Key points
+
+```{r key-points, results="asis"}
+top <- dk[order(-dk$cases), ][1:3, ]
+pts <- c(
+  sprintf("**%s** confirmed cases of %s were reported in week %s, %s compared with the previous week.",
+          num(now$cases), lab, week, if (change == "n/a") "no comparison possible" else change),
+  if (sum(top$cases) > 0) sprintf("The districts with the most cases were %s.",
+          paste(sprintf("**%s** (%d)", top$district[top$cases > 0], as.integer(top$cases[top$cases > 0])), collapse = ", ")),
+  if (dis == "COVID19") sprintf("Test positivity was **%s** (%s tests).", pct(now$positivity), num(now$tested)) else
+    sprintf("**%s** suspected cases were investigated.", num(now$suspected)),
+  sprintf("**%d alert(s)** were raised this week.", nrow(al)),
+  sprintf("**%d of %d** districts sent their weekly report (%s on time).",
+          as.integer(now$reports_received), as.integer(now$reports_expected), pct(now$timeliness, 0))
+)
+cat(paste0("- ", pts[!vapply(pts, is.null, logical(1))], collapse = "\n"))
+```
+
+## Epidemic curve
+
+```{r curve}
+rkall <- d$kpi_region_week[d$kpi_region_week$disease == dis & d$kpi_region_week$week_start <= ws, ]
+ggplot(rkall, aes(week_start, cases, fill = region)) +
+  geom_col(width = 6) +
+  geom_vline(xintercept = ws, linetype = "dotted", colour = "#d9534f") +
+  scale_fill_brewer(palette = "Set2") +
+  labs(x = NULL, y = "Confirmed cases", fill = "Health region",
+       title = sprintf("Weekly confirmed %s cases by health region", lab))
+```
+
+## Situation by health region
+
+```{r regions}
+tab <- data.frame(
+  Region = rk$region, `Cases (week)` = rk$cases, `Per 100,000` = round(rk$incidence_100k, 2),
+  Deaths = rk$deaths, `Cumulative cases` = rk$cum_cases, `Case fatality` = pct(rk$cfr),
+  `Reports received` = pct(rk$completeness, 0), check.names = FALSE)
+knitr::kable(tab, format = "html", align = c("l", rep("r", 6)))
+```
+
+## Districts
+
+```{r map, fig.height=4.6}
+dmap <- dk
+ggplot(dmap, aes(lon, lat)) +
+  geom_point(aes(size = cum_cases, colour = incidence_100k), alpha = 0.8) +
+  geom_text(aes(label = district), size = 2.8, vjust = -1.3, colour = "#333333") +
+  scale_colour_gradient(low = "#fde0c5", high = "#b30000", name = "Cases per 100,000\n(this week)") +
+  scale_size_area(max_size = 16, name = "Cumulative cases") +
+  coord_quickmap(clip = "off") +
+  scale_x_continuous(expand = expansion(mult = 0.08)) +
+  scale_y_continuous(expand = expansion(mult = 0.08)) +
+  labs(x = "Longitude", y = "Latitude", title = "Cases by district (approximate locations)")
+```
+
+```{r districts}
+dt <- dk[order(-dk$cases, dk$district), ]
+tab <- data.frame(
+  District = dt$district, Region = dt$region,
+  Report = ifelse(dt$reported, ifelse(dt$timely, "on time", "late"), "missing"),
+  Cases = dt$cases, `Per 100,000` = round(dt$incidence_100k, 2), Deaths = dt$deaths,
+  `Cumulative` = dt$cum_cases, `Case fatality` = pct(dt$cfr), check.names = FALSE)
+knitr::kable(tab, format = "html", row.names = FALSE, align = c("l", "l", "l", rep("r", 5)))
+```
+
+## Alerts raised this week
+
+```{r alerts, results="asis"}
+if (is.null(al) || !nrow(al)) {
+  cat("No alert was raised this week.")
+} else {
+  al <- al[order(match(al$severity, c("critical", "high", "medium", "low"))), ]
+  print(knitr::kable(data.frame(Severity = al$severity, District = al$district, Region = al$region,
+                                Alert = al$label, Value = format_value(al$rule, al$value)),
+                     format = "html", row.names = FALSE))
+}
+```
+
+```{r forecast, results="asis"}
+if (dis == "COVID19") {
+  fc <- d$forecasts[d$forecasts$geo == "National", ]
+  cat("\n\n## Outlook for the next four weeks\n\n")
+  cat(sprintf("The trend model expects about **%s** cases nationally in %s (80%% interval %s to %s). ",
+              num(fc$forecast[1]), fc$epi_week_label[1], num(fc$lower[1]), num(fc$upper[1])))
+  risk <- unique(d$forecasts$geo[d$forecasts$at_risk & d$forecasts$geo != "National"])
+  cat(if (length(risk)) sprintf("Districts forecast above the epidemic threshold: **%s**.",
+                                paste(risk, collapse = ", "))
+      else "No district is forecast to go above the epidemic threshold.")
+  cat("\n\n<p class='small'>Forecasts are made from the latest data in the database, whatever week is selected.</p>\n")
+}
+```
+
+## Data quality
+
+```{r quality, results="asis"}
+q <- d$quality_rules
+q <- q[q$rows_failed > 0, ]
+cat(sprintf("Since the start of surveillance, %s reports were checked. ", num(q$rows_checked[1])))
+print(knitr::kable(data.frame(Check = q$description, Type = q$severity, Reports = q$rows_failed),
+                   format = "html", row.names = FALSE))
+```
+
+<p class="small">Source: weekly district reports (simulated). Produced `r format(Sys.time(), "%d %B %Y %H:%M")` by the Disease Surveillance Analytics System. Populations and district locations are approximate.</p>
